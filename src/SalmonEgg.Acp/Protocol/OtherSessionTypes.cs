@@ -441,6 +441,104 @@ namespace SalmonEgg.Acp.Protocol
     }
 
     /// <summary>
+    /// Request parameters for ACP's unstable Session/Fork method.
+    /// Copies an existing session into a new one, which the Agent returns; the source session is left as it is.
+    /// </summary>
+    public sealed record SessionForkParams : AcpProtocolObject
+    {
+        /// <summary>
+        /// The session to fork (required).
+        /// </summary>
+        [JsonPropertyName("sessionId")]
+        public string SessionId { get; init; } = string.Empty;
+
+        /// <summary>
+        /// The working directory of the new session (required).
+        /// </summary>
+        [JsonPropertyName("cwd")]
+        public string Cwd { get; init; } = string.Empty;
+
+        /// <summary>
+        /// MCP servers the new session connects to.
+        /// </summary>
+        [JsonPropertyName("mcpServers")]
+        public List<McpServer>? McpServers { get; init; }
+
+        /// <summary>
+        /// Additional working directories. When non-empty, requires the Agent to declare
+        /// sessionCapabilities.additionalDirectories.
+        /// </summary>
+        [JsonPropertyName("additionalDirectories")]
+        public List<string>? AdditionalDirectories { get; init; }
+
+        /// <summary>
+        /// Creates a new SessionForkParams instance.
+        /// </summary>
+        public SessionForkParams()
+        {
+        }
+
+        /// <summary>
+        /// Creates a new SessionForkParams instance.
+        /// </summary>
+        /// <param name="sessionId">The session to fork</param>
+        /// <param name="cwd">Working directory of the new session</param>
+        /// <param name="mcpServers">MCP server configurations</param>
+        public SessionForkParams(string sessionId, string cwd, List<McpServer>? mcpServers = null)
+        {
+            SessionId = sessionId;
+            Cwd = cwd;
+            McpServers = mcpServers ?? new List<McpServer>();
+        }
+    }
+
+    /// <summary>
+    /// Response for ACP's unstable Session/Fork method: the new session, with a snapshot of its modes and
+    /// configuration options.
+    /// </summary>
+    public sealed record SessionForkResponse : AcpProtocolObject
+    {
+        /// <summary>
+        /// Creates a new SessionForkResponse instance.
+        /// </summary>
+        public SessionForkResponse()
+        {
+        }
+
+        /// <summary>
+        /// Creates a new SessionForkResponse instance.
+        /// </summary>
+        /// <param name="sessionId">The new session's ID</param>
+        /// <param name="modes">Mode state</param>
+        /// <param name="configOptions">List of configuration options</param>
+        public SessionForkResponse(string sessionId, SessionModesState? modes = null, List<ConfigOption>? configOptions = null)
+        {
+            SessionId = sessionId;
+            Modes = modes;
+            ConfigOptions = configOptions;
+        }
+
+        /// <summary>
+        /// The ID of the new session (required).
+        /// </summary>
+        [JsonPropertyName("sessionId")]
+        public string SessionId { get; init; } = string.Empty;
+
+        /// <summary>
+        /// Session mode state (optional; the standard ACP form is a SessionModeState object).
+        /// </summary>
+        [JsonPropertyName("modes")]
+        [JsonConverter(typeof(SessionModesStateJsonConverter))]
+        public SessionModesState? Modes { get; init; }
+
+        /// <summary>
+        /// List of available configuration options (optional).
+        /// </summary>
+        [JsonPropertyName("configOptions")]
+        public List<ConfigOption>? ConfigOptions { get; init; }
+    }
+
+    /// <summary>
     /// Request parameters for the Session/Close method.
     /// Closes an existing session and releases the Agent-side resources.
     /// </summary>

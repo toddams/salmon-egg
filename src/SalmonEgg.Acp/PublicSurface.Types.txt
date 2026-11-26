@@ -184,6 +184,9 @@ SalmonEgg.Acp.Protocol.SessionConfigOptionsCapabilities stable
 SalmonEgg.Acp.Protocol.SessionDeleteCapabilities stable
 SalmonEgg.Acp.Protocol.SessionDeleteParams stable
 SalmonEgg.Acp.Protocol.SessionDeleteResponse stable
+SalmonEgg.Acp.Protocol.SessionForkCapabilities stable
+SalmonEgg.Acp.Protocol.SessionForkParams stable
+SalmonEgg.Acp.Protocol.SessionForkResponse stable
 SalmonEgg.Acp.Protocol.SessionInfoUpdate stable
 SalmonEgg.Acp.Protocol.SessionListCapabilities stable
 SalmonEgg.Acp.Protocol.SessionListParams stable

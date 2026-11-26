@@ -20,6 +20,21 @@ public sealed class InitializeTypesTests
     }
 
     [Fact]
+    public void AgentCapabilities_SessionFork_IsSupportedOnlyWhenAdvertised()
+    {
+        var advertised = JsonSerializer.Deserialize(
+            """{ "sessionCapabilities": { "fork": {} } }""",
+            AcpJsonContext.Default.AgentCapabilities);
+        var silent = JsonSerializer.Deserialize(
+            """{ "sessionCapabilities": { "resume": {} } }""",
+            AcpJsonContext.Default.AgentCapabilities);
+
+        Assert.True(advertised!.SupportsSessionFork);
+        Assert.False(silent!.SupportsSessionFork);
+        Assert.False(new AgentCapabilities().SupportsSessionFork);
+    }
+
+    [Fact]
     public void ClientCapabilityDefaults_Should_Not_Advertise_FileSystem_Or_Terminal()
     {
         var capabilities = ClientCapabilityDefaults.Create();

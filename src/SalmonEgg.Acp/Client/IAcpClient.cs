@@ -159,6 +159,15 @@ namespace SalmonEgg.Acp.Client
         Task<SessionCloseResponse> CloseSessionAsync(SessionCloseParams @params, CancellationToken cancellationToken = default);
 
         /// <summary>
+        /// Forks an existing session into a new one, leaving the source as it is.
+        /// Sends ACP's unstable session/fork request; throws when the Agent doesn't declare sessionCapabilities.fork.
+        /// </summary>
+        /// <param name="params">The fork-session parameters</param>
+        /// <param name="cancellationToken">The cancellation token</param>
+        /// <returns>The new session</returns>
+        Task<SessionForkResponse> ForkSessionAsync(SessionForkParams @params, CancellationToken cancellationToken = default);
+
+        /// <summary>
         /// Deletes a remote Agent session.
         /// Sends a session/delete request.
         /// </summary>

@@ -744,6 +744,52 @@ namespace SalmonEgg.Acp.Client
         }
 
         /// <summary>
+        /// Forks an existing session into a new one (ACP's unstable session/fork). There is no response that
+        /// stands for a fork the Agent can't make, so an Agent without sessionCapabilities.fork is an error.
+        /// </summary>
+        public async Task<SessionForkResponse> ForkSessionAsync(SessionForkParams @params, CancellationToken cancellationToken = default)
+        {
+            EnsureInitialized();
+            ArgumentNullException.ThrowIfNull(@params);
+            var connectionToken = GetConnectionToken();
+            if (_agentCapabilities?.SupportsSessionFork != true)
+            {
+                throw AcpException.CreateMethodNotFound("session/fork");
+            }
+
+            ValidateRequiredAbsolutePath(@params.Cwd, "cwd", "session/fork");
+            ValidateAdditionalDirectories(@params.AdditionalDirectories, "session/fork");
+            EnsureMcpServersSupported(@params.McpServers, "session/fork");
+
+            var request = new JsonRpcRequest(
+                Interlocked.Increment(ref _nextMessageId),
+                "session/fork",
+                ToElement<SessionForkParams>(@params));
+
+            var response = await SendRequestAsync(request, cancellationToken, connectionToken).ConfigureAwait(false);
+
+            if (response.IsError)
+            {
+                throw new AcpException(response.Error!.Code, response.Error.Message, response.Error.Data);
+            }
+
+            var sessionForkResponse = response.Result.HasValue ? FromElement<SessionForkResponse>(response.Result.Value) : null;
+            if (sessionForkResponse == null || string.IsNullOrEmpty(sessionForkResponse.SessionId))
+            {
+                throw new AcpException(JsonRpcErrorCode.ParseError, "Failed to parse session/fork response");
+            }
+
+            // The new session lives on this connection, so it is tracked as session/new's is
+            if (!_sessionStore.ContainsSession(sessionForkResponse.SessionId))
+            {
+                await _sessionStore.CreateSessionAsync(sessionForkResponse.SessionId, @params.Cwd).ConfigureAwait(false);
+            }
+            RegisterSessionWork(sessionForkResponse.SessionId, connectionToken);
+
+            return sessionForkResponse;
+        }
+
+        /// <summary>
         /// Deletes a session on the remote agent.
         /// </summary>
         public async Task<SessionDeleteResponse> DeleteSessionAsync(SessionDeleteParams @params, CancellationToken cancellationToken = default)

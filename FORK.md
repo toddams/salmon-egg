@@ -13,6 +13,7 @@ The entries run oldest first.
 | Date | Change |
 |---|---|
 | 2026-11-13 | A v1 client can declare `clientCapabilities.session.compaction` |
+| 2026-11-26 | A client can fork a session with ACP's unstable `session/fork` |
 
 ---
 
@@ -32,3 +33,22 @@ and no room for other fields, so a client could not declare it. Without it, clau
 record, registered in `AcpJsonContext` and listed in `PublicSurface.Types.txt` as stable. The two updates themselves
 are not modelled: a client reads them as unknown update kinds (`SessionUpdate.UnknownUpdateKind` with their fields in
 `ExtensionData`).
+
+## A client can fork a session with ACP's unstable `session/fork`
+
+- **Used by:** Runa's chat, whose Branch button under a reply forks the conversation into a new chat
+- **Tests:** `AcpClientTests.ForkSessionAsync_WhenSupported_SendsSessionForkAndReadsTheNewSession`,
+  `AcpClientTests.ForkSessionAsync_WhenAgentDoesNotSupportSessionFork_ThrowsWithoutSendingProtocolRequest` and
+  `InitializeTypesTests.AgentCapabilities_SessionFork_IsSupportedOnlyWhenAdvertised`
+
+**Why.** ACP's unstable `session/fork` copies a session into a new one, which an agent advertises with
+`sessionCapabilities.fork`; claude-agent-acp has it, and takes a fork point in the request's `_meta` for Air clients.
+SalmonEgg had no request for it and dropped the capability, so a client could neither see it nor send it.
+
+**What changed.** `SessionCapabilities.Fork` (`fork`) of the new empty `SessionForkCapabilities`, read as
+`AgentCapabilities.SupportsSessionFork`; `SessionForkParams` (`sessionId`, `cwd`, `mcpServers`,
+`additionalDirectories`, `_meta`) and `SessionForkResponse` (`sessionId`, `modes`, `configOptions`), registered in
+`AcpJsonContext` and listed in `PublicSurface.Types.txt` as stable; `IAcpClient.ForkSessionAsync`, which tracks the
+new session as `session/new` does. Unlike `session/close`, an agent without the capability is an error
+(`MethodNotFound`) rather than a local no-op, as no response can stand for a fork that wasn't made. Only the v1 wire
+reads the capability: the v2 converter synthesizes its session capabilities and has no fork.

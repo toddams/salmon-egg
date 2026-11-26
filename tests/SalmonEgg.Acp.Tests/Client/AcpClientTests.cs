@@ -1703,6 +1703,60 @@ namespace SalmonEgg.Acp.Tests.Client
         }
 
         [Fact]
+        public async Task ForkSessionAsync_WhenAgentDoesNotSupportSessionFork_ThrowsWithoutSendingProtocolRequest()
+        {
+            var client = await CreateInitializedClientAsync(
+                capabilities: new AgentCapabilities(sessionCapabilities: new SessionCapabilities
+                {
+                    Resume = new SessionResumeCapabilities()
+                }));
+
+            var ex = await Assert.ThrowsAsync<AcpException>(() =>
+                client.ForkSessionAsync(new SessionForkParams("session-123", AbsoluteCwd), TestContext.Current.CancellationToken));
+
+            Assert.Equal(JsonRpcErrorCode.MethodNotFound, ex.ErrorCode);
+            _transportMock.Verify(
+                t => t.SendMessageAsync(It.IsRegex("session/fork"), It.IsAny<CancellationToken>()),
+                Times.Never);
+        }
+
+        [Fact]
+        public async Task ForkSessionAsync_WhenSupported_SendsSessionForkAndReadsTheNewSession()
+        {
+            var parser = new MessageParser();
+            var sentMessages = new ConcurrentQueue<string>();
+            var client = await CreateInitializedClientAsync(
+                capabilities: new AgentCapabilities(sessionCapabilities: new SessionCapabilities
+                {
+                    Fork = new SessionForkCapabilities()
+                }));
+
+            SetupJsonRpcResponse(
+                "session/fork",
+                ElementFromJson("""{"sessionId":"session-456","configOptions":[]}"""),
+                parser,
+                onSend: message => sentMessages.Enqueue(message));
+
+            var result = await client.ForkSessionAsync(
+                new SessionForkParams("session-123", AbsoluteCwd)
+                {
+                    Meta = new Dictionary<string, object?> { ["forkPoint"] = "msg_1" }
+                },
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal("session-456", result.SessionId);
+            Assert.NotNull(result.ConfigOptions);
+            Assert.True(sentMessages.TryDequeue(out var requestJson));
+            using var document = JsonDocument.Parse(requestJson);
+            Assert.Equal("session/fork", document.RootElement.GetProperty("method").GetString());
+            var @params = document.RootElement.GetProperty("params");
+            Assert.Equal("session-123", @params.GetProperty("sessionId").GetString());
+            Assert.Equal(AbsoluteCwd, @params.GetProperty("cwd").GetString());
+            Assert.Equal(0, @params.GetProperty("mcpServers").GetArrayLength());
+            Assert.Equal("msg_1", @params.GetProperty("_meta").GetProperty("forkPoint").GetString());
+        }
+
+        [Fact]
         public async Task DeleteSessionAsync_WhenAgentDoesNotSupportSessionDelete_DoesNotSendProtocolRequest()
         {
             var client = await CreateInitializedClientAsync();

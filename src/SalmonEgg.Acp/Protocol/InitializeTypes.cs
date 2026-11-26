@@ -517,6 +517,11 @@ namespace SalmonEgg.Acp.Protocol
         public bool SupportsSessionClose => SessionCapabilities?.Close != null;
 
         /// <summary>
+        /// Gets a value indicating whether forking a session is supported (ACP's unstable session/fork).
+        /// </summary>
+        public bool SupportsSessionFork => SessionCapabilities?.Fork != null;
+
+        /// <summary>
         /// Gets a value indicating whether deleting a session is supported.
         /// </summary>
         public bool SupportsSessionDelete => SessionCapabilities?.Delete != null;
@@ -708,6 +713,12 @@ namespace SalmonEgg.Acp.Protocol
         public SessionCloseCapabilities? Close { get; init; }
 
         /// <summary>
+        /// Whether the session fork feature is supported (ACP's unstable session/fork).
+        /// </summary>
+        [JsonPropertyName("fork")]
+        public SessionForkCapabilities? Fork { get; init; }
+
+        /// <summary>
         /// Whether the session delete feature is supported.
         /// </summary>
         [JsonPropertyName("delete")]
@@ -762,6 +773,19 @@ namespace SalmonEgg.Acp.Protocol
         /// Creates a new SessionCloseCapabilities instance.
         /// </summary>
         public SessionCloseCapabilities()
+        {
+        }
+    }
+
+    /// <summary>
+    /// Session fork capability class (ACP's unstable session/fork).
+    /// </summary>
+    public sealed record SessionForkCapabilities : AcpProtocolObject
+    {
+        /// <summary>
+        /// Creates a new SessionForkCapabilities instance.
+        /// </summary>
+        public SessionForkCapabilities()
         {
         }
     }

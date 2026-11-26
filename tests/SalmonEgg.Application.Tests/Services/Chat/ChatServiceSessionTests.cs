@@ -903,6 +903,9 @@ public sealed class ChatServiceSessionTests
         public Task<SessionCloseResponse> CloseSessionAsync(SessionCloseParams @params, CancellationToken cancellationToken = default)
             => Task.FromResult(new SessionCloseResponse());
 
+        public Task<SessionForkResponse> ForkSessionAsync(SessionForkParams @params, CancellationToken cancellationToken = default)
+            => Task.FromResult(new SessionForkResponse($"{@params.SessionId}-fork"));
+
         public Task<SessionDeleteResponse> DeleteSessionAsync(SessionDeleteParams @params, CancellationToken cancellationToken = default)
             => Task.FromResult(new SessionDeleteResponse());
 
